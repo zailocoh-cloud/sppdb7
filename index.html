@@ -11,12 +11,12 @@
 
     body {
       font-family: 'Inter', sans-serif;
-      background-color: #085db1;
+      background-color: #f1f5f9;
     }
 
     /* Background Panel Kiri yang Menarik & Nyaman Dilihat */
     .sidebar-bg {
-      background-color: #07caf1;
+      background-color: #eef2ff;
       background-image:
         radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.18) 0px, transparent 50%),
         radial-gradient(at 100% 100%, rgba(99, 102, 241, 0.16) 0px, transparent 50%),
@@ -73,7 +73,12 @@
         margin: 0;
       }
 
-      body {
+      html, body, #app-shell, #workspace, #right-panel {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+        position: static !important;
         background: white !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -87,22 +92,31 @@
         padding: 0 !important;
         margin: 0 !important;
         width: 100% !important;
+        height: auto !important;
         overflow: visible !important;
+        display: block !important;
+      }
+
+      .doc-section {
+        display: block !important;
+        visibility: visible !important;
       }
 
       .a4-page {
         box-shadow: none !important;
         margin: 0 !important;
         width: 210mm !important;
-        min-height: 297mm !important;
+        min-height: 296mm !important;
         padding: 14mm 17mm 14mm 17mm !important;
-        page-break-after: always;
-        break-after: page;
+        page-break-after: always !important;
+        break-after: page !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
 
-      .doc-section:last-child .a4-page:last-child {
-        page-break-after: auto;
-        break-after: auto;
+      .doc-section:last-of-type .a4-page:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
       }
 
       body.print-single .doc-section:not(.active-doc) {
@@ -110,8 +124,8 @@
       }
 
       body.print-single .doc-section.active-doc .a4-page:last-child {
-        page-break-after: auto;
-        break-after: auto;
+        page-break-after: auto !important;
+        break-after: auto !important;
       }
     }
 
@@ -132,7 +146,7 @@
     }
   </style>
 </head>
-<body class="text-slate-800 h-screen flex flex-col overflow-hidden">
+<body id="app-shell" class="text-slate-800 h-screen flex flex-col overflow-hidden">
 
   <!-- TOP HEADER -->
   <header class="no-print bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow-md z-20 shrink-0">
@@ -162,7 +176,7 @@
   </header>
 
   <!-- MAIN WORKSPACE -->
-  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+  <div id="workspace" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
 
     <!-- LEFT PANEL: FORM INPUT DATA INDUK -->
     <aside class="no-print sidebar-bg w-full lg:w-[410px] border-r border-slate-300/70 overflow-y-auto shrink-0 p-4 space-y-5">
@@ -408,7 +422,7 @@
     </aside>
 
     <!-- RIGHT PANEL: TABS & LIVE PREVIEW A4 -->
-    <main class="flex-1 flex flex-col overflow-hidden bg-slate-200/80">
+    <main id="right-panel" class="flex-1 flex flex-col overflow-hidden bg-slate-200/80">
       <!-- DOCUMENT TABS -->
       <nav class="no-print bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-1.5 overflow-x-auto shrink-0">
         <button onclick="switchTab('undangan')" data-tab="undangan" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap bg-blue-600 text-white">1. Undangan</button>
@@ -1441,14 +1455,24 @@
     function printSingleDoc() {
       document.body.classList.add('print-single');
       window.print();
-      setTimeout(() => document.body.classList.remove('print-single'), 500);
+      setTimeout(() => document.body.classList.remove('print-single'), 800);
     }
 
     function printAllDocs() {
       document.body.classList.remove('print-single');
-      document.querySelectorAll('.doc-section').forEach(sec => sec.classList.remove('hidden'));
-      window.print();
-      setTimeout(() => switchTab(activeTab), 500);
+      document.querySelectorAll('.doc-section').forEach(sec => {
+        sec.classList.remove('hidden');
+        sec.style.display = 'block';
+      });
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => {
+          document.querySelectorAll('.doc-section').forEach(sec => {
+            sec.style.display = '';
+          });
+          switchTab(activeTab);
+        }, 800);
+      }, 150);
     }
 
     function resetDefaultData() {
