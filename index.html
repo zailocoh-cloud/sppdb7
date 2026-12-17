@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generator Otomatis SPJ Perjalanan Dinas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #085db1;
+    }
+
+    /* Background Panel Kiri yang Menarik & Nyaman Dilihat */
+    .sidebar-bg {
+      background-color: #07caf1;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.18) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(99, 102, 241, 0.16) 0px, transparent 50%),
+        radial-gradient(at 0% 100%, rgba(16, 185, 129, 0.10) 0px, transparent 45%),
+        radial-gradient(#cbd5e1 0.85px, transparent 0.85px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 18px 18px;
+    }
+
+    /* Efek kartu kaca tipis untuk tiap kotak form di panel kiri */
+    .sidebar-bg section {
+      background-color: rgba(255, 255, 255, 0.88) !important;
+      backdrop-filter: blur(6px);
+      border-color: rgba(148, 163, 184, 0.35) !important;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Gaya Kertas Dinas Resmi A4 */
+    .a4-page {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 15mm 18mm 18mm 18mm;
+      margin: 0 auto 24px auto;
+      background: white;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+      font-family: 'Times New Roman', Times, serif;
+      font-size: 11.5pt;
+      line-height: 1.45;
+      color: #000;
+      position: relative;
+      box-sizing: border-box;
+    }
+
+    .a4-page table {
+      border-collapse: collapse;
+    }
+
+    .kop-image-container {
+      width: 100%;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .kop-image-container img {
+      width: 100%;
+      max-height: 150px;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Mode Cetak (Print) */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      body {
+        background: white !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      #preview-wrapper {
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        overflow: visible !important;
+      }
+
+      .a4-page {
+        box-shadow: none !important;
+        margin: 0 !important;
+        width: 210mm !important;
+        min-height: 297mm !important;
+        padding: 14mm 17mm 14mm 17mm !important;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .doc-section:last-child .a4-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      body.print-single .doc-section:not(.active-doc) {
+        display: none !important;
+      }
+
+      body.print-single .doc-section.active-doc .a4-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="text-slate-800 h-screen flex flex-col overflow-hidden">
+
+  <!-- TOP HEADER -->
+  <header class="no-print bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow-md z-20 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="bg-blue-600 p-2 rounded-lg">
+        <i data-lucide="file-text" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-sm md:text-base leading-tight">Generator Otomatis SPJ Perjalanan Dinas</h1>
+        <p class="text-[11px] text-slate-300">Sekali input data, 8 dokumen dinas resmi A4 siap cetak</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="resetDefaultData()" title="Reset ke data contoh" class="px-3 py-1.5 text-xs bg-slate-700 hover:bg-slate-600 rounded-md flex items-center gap-1.5 transition">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Reset Contoh</span>
+      </button>
+      <button onclick="printSingleDoc()" class="px-3 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-500 font-medium rounded-md flex items-center gap-1.5 transition">
+        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+        <span>Cetak Dokumen Ini</span>
+      </button>
+      <button onclick="printAllDocs()" class="px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 font-medium rounded-md flex items-center gap-1.5 transition">
+        <i data-lucide="files" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Cetak Semua (8 Berkas)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT PANEL: FORM INPUT DATA INDUK -->
+    <aside class="no-print sidebar-bg w-full lg:w-[410px] border-r border-slate-300/70 overflow-y-auto shrink-0 p-4 space-y-5">
+
+      <!-- SECTION 1: KOP SURAT -->
+      <section class="border border-slate-200 rounded-lg p-3.5 bg-slate-50/70 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+            <i data-lucide="image" class="w-4 h-4 text-blue-600"></i> 1. Kop Surat Instansi
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-200 p-1 rounded-md text-xs font-medium">
+          <button type="button" id="btnModeTeks" onclick="setKopMode('text')" class="py-1.5 rounded bg-white shadow text-blue-700 transition">Kop Teks Otomatis</button>
+          <button type="button" id="btnModeGambar" onclick="setKopMode('image')" class="py-1.5 rounded text-slate-600 hover:text-slate-900 transition">Upload Gambar Kop</button>
+        </div>
+
+        <!-- Mode Teks -->
+        <div id="kopTextFields" class="space-y-2 text-xs">
+          <div>
+            <label class="block text-slate-600 mb-0.5">Baris 1 (Pemerintah / Yayasan)</label>
+            <input type="text" id="kopBaris1" oninput="updateField('kopBaris1', this.value)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:ring-1 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-0.5">Baris 2 (Dinas / Instansi Induk)</label>
+            <input type="text" id="kopBaris2" oninput="updateField('kopBaris2', this.value)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:ring-1 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-0.5">Baris 3 (Nama Sekolah / Unit Kerja)</label>
+            <input type="text" id="kopBaris3" oninput="updateField('kopBaris3', this.value)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:ring-1 focus:ring-blue-500 outline-none font-semibold" />
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-0.5">Alamat Lengkap</label>
+            <input type="text" id="kopAlamat" oninput="updateField('kopAlamat', this.value)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:ring-1 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-0.5">Telepon / Email / Website</label>
+            <input type="text" id="kopKontak" oninput="updateField('kopKontak', this.value)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:ring-1 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-0.5">Logo Kecil Kiri (Opsional, JPG/PNG)</label>
+            <div class="flex items-center gap-2">
+              <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="text-[11px] w-full file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+              <button type="button" onclick="removeLogo()" class="text-red-500 hover:text-red-700 p-1" title="Hapus Logo">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode Gambar -->
+        <div id="kopImageFields" class="hidden space-y-2.5 text-xs">
+          <div class="bg-white border border-dashed border-blue-300 rounded-md p-2.5">
+            <label class="block font-semibold text-slate-700 mb-1">Kop Gambar Global (Semua Dokumen)</label>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onchange="handleGlobalKopUpload(event)" class="text-[11px] w-full file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-blue-600 file:text-white hover:file:bg-blue-700" />
+            <div id="globalKopPreviewBox" class="hidden mt-2 relative border rounded overflow-hidden bg-slate-100">
+              <img id="globalKopPreviewImg" src="" class="w-full h-16 object-contain" />
+              <button type="button" onclick="removeGlobalKop()" class="absolute top-1 right-1 bg-red-600 text-white rounded-full p-0.5 hover:bg-red-700">
+                <i data-lucide="x" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+
+          <details class="bg-white border border-slate-200 rounded-md">
+            <summary class="px-2.5 py-2 font-semibold text-slate-700 cursor-pointer hover:bg-slate-50 flex items-center justify-between">
+              <span>Kustom Kop Per Dokumen (Opsional)</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+            </summary>
+            <div id="perDocKopList" class="p-2.5 space-y-2 border-t border-slate-100"></div>
+          </details>
+        </div>
+      </section>
+
+      <!-- SECTION 2: DATA PEJABAT & BENDAHARA -->
+      <section class="border border-slate-200 rounded-lg p-3.5 space-y-2.5 text-xs">
+        <h2 class="font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+          <i data-lucide="user-check" class="w-4 h-4 text-blue-600"></i> 2. Kepala Sekolah & Bendahara
+        </h2>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-600 mb-0.5">Nama Kepala Sekolah</label>
+            <input type="text" id="kepsekNama" oninput="updateField('kepsekNama', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-0.5">NIP Kepala Sekolah</label>
+            <input type="text" id="kepsekNip" oninput="updateField('kepsekNip', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-600 mb-0.5">Nama Bendahara</label>
+            <input type="text" id="bendaharaNama" oninput="updateField('bendaharaNama', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-0.5">NIP Bendahara</label>
+            <input type="text" id="bendaharaNip" oninput="updateField('bendaharaNip', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-0.5">Kota / Tempat Surat Ditetapkan</label>
+          <input type="text" id="kotaSurat" oninput="updateField('kotaSurat', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+        </div>
+      </section>
+
+      <!-- SECTION 3: PEGAWAI YANG DITUGASKAN -->
+      <section class="border border-slate-200 rounded-lg p-3.5 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+            <i data-lucide="users" class="w-4 h-4 text-blue-600"></i> 3. Pegawai Ditugaskan
+          </h2>
+          <button type="button" onclick="addPegawai()" class="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-[11px] font-medium flex items-center gap-1">
+            <i data-lucide="plus" class="w-3 h-3"></i> Tambah
+          </button>
+        </div>
+        <div id="pegawaiFormList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- SECTION 4: SURAT TUGAS, SPPD & INSTANSI TUJUAN -->
+      <section class="border border-slate-200 rounded-lg p-3.5 space-y-2.5 text-xs">
+        <h2 class="font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+          <i data-lucide="map-pin" class="w-4 h-4 text-blue-600"></i> 4. Surat Tugas & SPPD
+        </h2>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-600 mb-0.5">No. Surat Tugas</label>
+            <input type="text" id="noSuratTugas" oninput="updateField('noSuratTugas', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-0.5">No. SPPD</label>
+            <input type="text" id="noSppd" oninput="updateField('noSppd', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-600 mb-0.5">Tgl Surat Tugas</label>
+            <input type="date" id="tglSuratTugas" oninput="updateField('tglSuratTugas', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-0.5">Alat Angkut</label>
+            <input type="text" id="alatAngkut" oninput="updateField('alatAngkut', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-600 mb-0.5">Tgl Berangkat</label>
+            <input type="date" id="tglBerangkat" oninput="updateField('tglBerangkat', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-0.5">Tgl Kembali</label>
+            <input type="date" id="tglKembali" oninput="updateField('tglKembali', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-0.5">Maksud Perjalanan Dinas</label>
+          <textarea id="maksudPerjalanan" rows="2" oninput="updateField('maksudPerjalanan', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-0.5">Instansi / Tempat Tujuan</label>
+          <input type="text" id="instansiTujuan" oninput="updateField('instansiTujuan', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-600 mb-0.5">Jabatan Kepala Tujuan</label>
+            <input type="text" id="jabatanKepalaTujuan" oninput="updateField('jabatanKepalaTujuan', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-0.5">Kota Tujuan</label>
+            <input type="text" id="kotaTujuan" oninput="updateField('kotaTujuan', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-600 mb-0.5">Nama Kepala Instansi Tujuan</label>
+            <input type="text" id="namaKepalaTujuan" oninput="updateField('namaKepalaTujuan', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-0.5">NIP Kepala Instansi Tujuan</label>
+            <input type="text" id="nipKepalaTujuan" oninput="updateField('nipKepalaTujuan', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-0.5">Kode Rekening / Mata Anggaran</label>
+          <input type="text" id="kodeRekening" oninput="updateField('kodeRekening', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+        </div>
+      </section>
+
+      <!-- SECTION 5: UNDANGAN -->
+      <section class="border border-slate-200 rounded-lg p-3.5 space-y-2.5 text-xs">
+        <h2 class="font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+          <i data-lucide="mail" class="w-4 h-4 text-blue-600"></i> 5. Data Undangan
+        </h2>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-600 mb-0.5">No. Surat Undangan</label>
+            <input type="text" id="noUndangan" oninput="updateField('noUndangan', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-0.5">Tanggal Undangan</label>
+            <input type="date" id="tglUndangan" oninput="updateField('tglUndangan', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-0.5">Nama Acara</label>
+          <input type="text" id="acaraUndangan" oninput="updateField('acaraUndangan', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-600 mb-0.5">Waktu / Pukul</label>
+            <input type="text" id="waktuAcara" oninput="updateField('waktuAcara', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-0.5">Tempat Acara</label>
+            <input type="text" id="tempatAcara" oninput="updateField('tempatAcara', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6: NOTULEN & FOTO -->
+      <section class="border border-slate-200 rounded-lg p-3.5 space-y-2.5 text-xs">
+        <h2 class="font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+          <i data-lucide="notebook-pen" class="w-4 h-4 text-blue-600"></i> 6. Notulen & Foto Kegiatan
+        </h2>
+        <div>
+          <label class="block text-slate-600 mb-0.5">Judul Notulen</label>
+          <input type="text" id="judulNotulen" oninput="updateField('judulNotulen', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-slate-600">Isi / Hasil Notulen</label>
+            <button type="button" onclick="generateNotulenOtomatis()" class="px-2 py-0.5 bg-purple-600 hover:bg-purple-700 text-white rounded text-[11px] font-medium flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-3 h-3"></i> Generate Otomatis
+            </button>
+          </div>
+          <textarea id="isiNotulen" rows="5" oninput="updateField('isiNotulen', this.value)" class="w-full px-2 py-1.5 border border-slate-300 rounded outline-none"></textarea>
+        </div>
+        <div class="pt-1 border-t border-slate-200">
+          <label class="block font-semibold text-slate-700 mb-1">Upload Foto Kegiatan (Bisa banyak foto)</label>
+          <input type="file" accept="image/*" multiple onchange="handleFotoUpload(event)" class="text-[11px] w-full file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-emerald-600 file:text-white hover:file:bg-emerald-700" />
+          <div id="fotoFormList" class="mt-2 space-y-2"></div>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- RIGHT PANEL: TABS & LIVE PREVIEW A4 -->
+    <main class="flex-1 flex flex-col overflow-hidden bg-slate-200/80">
+      <!-- DOCUMENT TABS -->
+      <nav class="no-print bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-1.5 overflow-x-auto shrink-0">
+        <button onclick="switchTab('undangan')" data-tab="undangan" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap bg-blue-600 text-white">1. Undangan</button>
+        <button onclick="switchTab('surat_tugas')" data-tab="surat_tugas" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200">2. Surat Tugas</button>
+        <button onclick="switchTab('sppd')" data-tab="sppd" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200">3. SPPD + Lampiran</button>
+        <button onclick="switchTab('daftar_hadir')" data-tab="daftar_hadir" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200">4. Daftar Hadir</button>
+        <button onclick="switchTab('notulen')" data-tab="notulen" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200">5. Notulen</button>
+        <button onclick="switchTab('foto')" data-tab="foto" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200">6. Foto Kegiatan</button>
+        <button onclick="switchTab('kwitansi')" data-tab="kwitansi" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200">7. Kwitansi</button>
+        <button onclick="switchTab('transport')" data-tab="transport" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200">8. Daftar Transport</button>
+      </nav>
+
+      <!-- PREVIEW AREA -->
+      <div id="preview-wrapper" class="flex-1 overflow-auto p-4 md:p-6">
+        <div id="doc-undangan" class="doc-section active-doc"></div>
+        <div id="doc-surat_tugas" class="doc-section hidden"></div>
+        <div id="doc-sppd" class="doc-section hidden"></div>
+        <div id="doc-daftar_hadir" class="doc-section hidden"></div>
+        <div id="doc-notulen" class="doc-section hidden"></div>
+        <div id="doc-foto" class="doc-section hidden"></div>
+        <div id="doc-kwitansi" class="doc-section hidden"></div>
+        <div id="doc-transport" class="doc-section hidden"></div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="no-print fixed bottom-4 right-4 bg-slate-900 text-white text-xs px-4 py-2.5 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+  <script>
+    const STORAGE_KEY = 'spj_perjalanan_dinas_v1';
+
+    const DOC_LIST = [
+      { key: 'undangan', label: '1. Undangan' },
+      { key: 'surat_tugas', label: '2. Surat Tugas' },
+      { key: 'sppd', label: '3. SPPD + Lampiran' },
+      { key: 'daftar_hadir', label: '4. Daftar Hadir' },
+      { key: 'notulen', label: '5. Notulen' },
+      { key: 'foto', label: '6. Foto Kegiatan' },
+      { key: 'kwitansi', label: '7. Kwitansi' },
+      { key: 'transport', label: '8. Daftar Transport' }
+    ];
+
+    const DEFAULT_STATE = {
+      kopMode: 'text',
+      kopBaris1: 'PEMERINTAH KABUPATEN PAMEKASAN',
+      kopBaris2: 'DINAS PENDIDIKAN DAN KEBUDAYAAN',
+      kopBaris3: 'SD NEGERI CONTOH 1 PAKONG',
+      kopAlamat: 'Jl. Raya Pakong No. 12, Kecamatan Pakong, Kabupaten Pamekasan, Jawa Timur 69352',
+      kopKontak: 'Telp. (0324) 123456 | Email: sdncontoh1@gmail.com',
+      logoDataUrl: '',
+      globalKopImage: '',
+      perDocKopImages: {},
+
+      kepsekNama: 'H. Ahmad Fauzi, S.Pd., M.Pd.',
+      kepsekNip: '19700512 199503 1 004',
+      bendaharaNama: 'Siti Aminah, S.Pd.',
+      bendaharaNip: '19840821 200902 2 005',
+      kotaSurat: 'Pamekasan',
+
+      pegawai: [
+        { nama: 'Budi Santoso, S.Pd.', nip: '19860115 201001 1 009', pangkat: 'Penata / III-c', jabatan: 'Guru Kelas', transport: 100000 },
+        { nama: 'Dewi Lestari, S.Pd.', nip: '19910420 201903 2 011', pangkat: 'Penata Muda / III-a', jabatan: 'Guru Mata Pelajaran', transport: 100000 }
+      ],
+
+      noSuratTugas: '094/045/432.301.10/2026',
+      noSppd: '090/045/432.301.10/2026',
+      tglSuratTugas: '2026-12-17',
+      tglBerangkat: '2026-12-18',
+      tglKembali: '2026-12-18',
+      alatAngkut: 'Kendaraan Umum / Pribadi',
+      maksudPerjalanan: 'Menghadiri Rapat Koordinasi Peningkatan Mutu Pendidikan dan Implementasi Kurikulum Tahun 2026',
+      instansiTujuan: 'Dinas Pendidikan dan Kebudayaan Kabupaten Pamekasan',
+      jabatanKepalaTujuan: 'Kepala Dinas Pendidikan dan Kebudayaan',
+      kotaTujuan: 'Pamekasan',
+      namaKepalaTujuan: 'Drs. H. Moh. Nasir, M.Si.',
+      nipKepalaTujuan: '19681104 199303 1 007',
+      kodeRekening: '5.1.02.04.01.0001 (BOS Reguler)',
+
+      noUndangan: '005/042/432.301.10/2026',
+      tglUndangan: '2026-12-16',
+      acaraUndangan: 'Rapat Koordinasi Persiapan Kegiatan Akhir Semester & Perjalanan Dinas',
+      waktuAcara: '08.30 WIB s.d. selesai',
+      tempatAcara: 'Ruang Guru SD Negeri Contoh 1 Pakong',
+
+      judulNotulen: 'Rapat Koordinasi Peningkatan Mutu Pendidikan dan Implementasi Kurikulum',
+      isiNotulen: `1. Pembukaan\nRapat dibuka pada pukul 08.30 WIB dengan ucapan syukur dan penyampaian tujuan kegiatan.\n\n2. Pembahasan Utama\n- Evaluasi pelaksanaan program pembelajaran selama satu semester berjalan.\n- Penguatan strategi peningkatan mutu pendidikan dan penyesuaian perangkat ajar sesuai kurikulum terbaru.\n- Pembagian tugas tindak lanjut dan jadwal pelaporan hasil kegiatan.\n\n3. Kesimpulan & Tindak Lanjut\nSeluruh peserta menyepakati rencana aksi yang telah disusun dan akan melaporkan perkembangan kepada pimpinan sekolah sesuai batas waktu yang ditentukan.`,
+
+      fotos: []
+    };
+
+    let state = loadState();
+    let activeTab = 'undangan';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Memori browser penuh. Gunakan gambar dengan ukuran file lebih kecil (di bawah 300 KB).');
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      t.classList.add('opacity-100');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.classList.remove('opacity-100');
+        t.classList.add('opacity-0');
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatTanggalIndo(dateStr) {
+      if (!dateStr) return '....................';
+      const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      return `${parseInt(parts[2], 10)} ${bulan[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
+    }
+
+    function getHariIndo(dateStr) {
+      if (!dateStr) return '...........';
+      const hari = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+      const d = new Date(dateStr + 'T00:00:00');
+      return isNaN(d.getTime()) ? '...........' : hari[d.getDay()];
+    }
+
+    function hitungHari(startStr, endStr) {
+      if (!startStr || !endStr) return 1;
+      const d1 = new Date(startStr + 'T00:00:00');
+      const d2 = new Date(endStr + 'T00:00:00');
+      const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
+      return diff > 0 ? diff : 1;
+    }
+
+    function formatRupiah(num) {
+      const n = Number(num) || 0;
+      return 'Rp ' + n.toLocaleString('id-ID');
+    }
+
+    function terbilang(nilai) {
+      nilai = Math.floor(Math.abs(Number(nilai) || 0));
+      const huruf = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+      if (nilai < 12) return huruf[nilai];
+      if (nilai < 20) return terbilang(nilai - 10) + ' Belas';
+      if (nilai < 100) return terbilang(Math.floor(nilai / 10)) + ' Puluh ' + terbilang(nilai % 10);
+      if (nilai < 200) return 'Seratus ' + terbilang(nilai - 100);
+      if (nilai < 1000) return terbilang(Math.floor(nilai / 100)) + ' Ratus ' + terbilang(nilai % 100);
+      if (nilai < 2000) return 'Seribu ' + terbilang(nilai - 1000);
+      if (nilai < 1000000) return terbilang(Math.floor(nilai / 1000)) + ' Ribu ' + terbilang(nilai % 1000);
+      if (nilai < 1000000000) return terbilang(Math.floor(nilai / 1000000)) + ' Juta ' + terbilang(nilai % 1000000);
+      return '';
+    }
+
+    function getTotalTransport() {
+      return state.pegawai.reduce((sum, p) => sum + (Number(p.transport) || 0), 0);
+    }
+
+    // --- KOP SURAT LOGIC ---
+    function setKopMode(mode) {
+      state.kopMode = mode;
+      document.getElementById('btnModeTeks').className = mode === 'text'
+        ? 'py-1.5 rounded bg-white shadow text-blue-700 transition'
+        : 'py-1.5 rounded text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('btnModeGambar').className = mode === 'image'
+        ? 'py-1.5 rounded bg-white shadow text-blue-700 transition'
+        : 'py-1.5 rounded text-slate-600 hover:text-slate-900 transition';
+
+      document.getElementById('kopTextFields').classList.toggle('hidden', mode !== 'text');
+      document.getElementById('kopImageFields').classList.toggle('hidden', mode !== 'image');
+      saveState();
+      renderAllDocs();
+    }
+
+    function handleLogoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        state.logoDataUrl = ev.target.result;
+        saveState();
+        renderAllDocs();
+        showToast('Logo berhasil dipasang.');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeLogo() {
+      state.logoDataUrl = '';
+      saveState();
+      renderAllDocs();
+    }
+
+    function handleGlobalKopUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        state.globalKopImage = ev.target.result;
+        updateKopPreviews();
+        saveState();
+        renderAllDocs();
+        showToast('Kop gambar global berhasil dipasang.');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeGlobalKop() {
+      state.globalKopImage = '';
+      updateKopPreviews();
+      saveState();
+      renderAllDocs();
+    }
+
+    function handlePerDocKopUpload(docKey, e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        state.perDocKopImages[docKey] = ev.target.result;
+        renderPerDocKopList();
+        saveState();
+        renderAllDocs();
+        showToast('Kop khusus dokumen berhasil diperbarui.');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removePerDocKop(docKey) {
+      delete state.perDocKopImages[docKey];
+      renderPerDocKopList();
+      saveState();
+      renderAllDocs();
+    }
+
+    function updateKopPreviews() {
+      const box = document.getElementById('globalKopPreviewBox');
+      const img = document.getElementById('globalKopPreviewImg');
+      if (state.globalKopImage) {
+        img.src = state.globalKopImage;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function renderPerDocKopList() {
+      const container = document.getElementById('perDocKopList');
+      container.innerHTML = DOC_LIST.map(d => {
+        const hasImg = Boolean(state.perDocKopImages[d.key]);
+        return `
+          <div class="text-[11px] border-b border-slate-100 pb-2 last:border-0 last:pb-0">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-medium text-slate-700">${d.label}</span>
+              ${hasImg ? `<button type="button" onclick="removePerDocKop('${d.key}')" class="text-red-500 hover:underline">Hapus</button>` : ''}
+            </div>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onchange="handlePerDocKopUpload('${d.key}', event)" class="w-full text-[10px] file:mr-2 file:py-0.5 file:px-2 file:rounded file:border-0 file:bg-slate-100 file:text-slate-700" />
+            ${hasImg ? `<img src="${state.perDocKopImages[d.key]}" class="mt-1 h-10 w-full object-contain border rounded bg-slate-50" />` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getKopHtml(docKey) {
+      if (state.kopMode === 'image') {
+        const imgSrc = state.perDocKopImages[docKey] || state.globalKopImage;
+        if (imgSrc) {
+          return `<div class="kop-image-container"><img src="${imgSrc}" alt="Kop Surat" /></div>`;
+        }
+      }
+      return `
+        <div style="display:flex; align-items:center; gap:12px; border-bottom:3px double #000; padding-bottom:8px; margin-bottom:16px;">
+          ${state.logoDataUrl ? `<img src="${state.logoDataUrl}" style="width:68px; height:68px; object-fit:contain;" />` : ''}
+          <div style="flex:1; text-align:center;">
+            <div style="font-size:12pt; font-weight:bold; line-height:1.2;">${escapeHtml(state.kopBaris1)}</div>
+            <div style="font-size:13pt; font-weight:bold; line-height:1.2;">${escapeHtml(state.kopBaris2)}</div>
+            <div style="font-size:15pt; font-weight:bold; line-height:1.25;">${escapeHtml(state.kopBaris3)}</div>
+            <div style="font-size:9pt; margin-top:2px;">${escapeHtml(state.kopAlamat)}</div>
+            <div style="font-size:9pt;">${escapeHtml(state.kopKontak)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- FORM INPUT HANDLERS ---
+    function syncFormInputs() {
+      const ids = [
+        'kopBaris1','kopBaris2','kopBaris3','kopAlamat','kopKontak',
+        'kepsekNama','kepsekNip','bendaharaNama','bendaharaNip','kotaSurat',
+        'noSuratTugas','noSppd','tglSuratTugas','tglBerangkat','tglKembali','alatAngkut',
+        'maksudPerjalanan','instansiTujuan','jabatanKepalaTujuan','kotaTujuan',
+        'namaKepalaTujuan','nipKepalaTujuan','kodeRekening',
+        'noUndangan','tglUndangan','acaraUndangan','waktuAcara','tempatAcara',
+        'judulNotulen','isiNotulen'
+      ];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = state[id] || '';
+      });
+      setKopMode(state.kopMode);
+      updateKopPreviews();
+      renderPerDocKopList();
+      renderPegawaiForm();
+      renderFotoForm();
+    }
+
+    function updateField(key, val) {
+      state[key] = val;
+      saveState();
+      renderAllDocs();
+    }
+
+    function addPegawai() {
+      state.pegawai.push({ nama: '', nip: '', pangkat: '', jabatan: 'Guru', transport: 100000 });
+      saveState();
+      renderPegawaiForm();
+      renderAllDocs();
+    }
+
+    function removePegawai(idx) {
+      if (state.pegawai.length <= 1) {
+        showToast('Minimal harus ada 1 pegawai yang ditugaskan.');
+        return;
+      }
+      state.pegawai.splice(idx, 1);
+      saveState();
+      renderPegawaiForm();
+      renderAllDocs();
+    }
+
+    function updatePegawai(idx, field, val) {
+      state.pegawai[idx][field] = field === 'transport' ? (Number(val) || 0) : val;
+      saveState();
+      renderAllDocs();
+    }
+
+    function renderPegawaiForm() {
+      const el = document.getElementById('pegawaiFormList');
+      el.innerHTML = state.pegawai.map((p, i) => `
+        <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-md space-y-1.5 relative">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[11px] text-blue-700">Pegawai #${i + 1}</span>
+            <button type="button" onclick="removePegawai(${i})" class="text-red-500 hover:text-red-700 text-[11px]">Hapus</button>
+          </div>
+          <input type="text" placeholder="Nama Lengkap" value="${escapeHtml(p.nama)}" oninput="updatePegawai(${i}, 'nama', this.value)" class="w-full px-2 py-1 border border-slate-300 rounded text-xs" />
+          <div class="grid grid-cols-2 gap-1.5">
+            <input type="text" placeholder="NIP" value="${escapeHtml(p.nip)}" oninput="updatePegawai(${i}, 'nip', this.value)" class="w-full px-2 py-1 border border-slate-300 rounded text-xs" />
+            <input type="text" placeholder="Pangkat/Gol" value="${escapeHtml(p.pangkat)}" oninput="updatePegawai(${i}, 'pangkat', this.value)" class="w-full px-2 py-1 border border-slate-300 rounded text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <input type="text" placeholder="Jabatan" value="${escapeHtml(p.jabatan)}" oninput="updatePegawai(${i}, 'jabatan', this.value)" class="w-full px-2 py-1 border border-slate-300 rounded text-xs" />
+            <input type="number" placeholder="Transport (Rp)" value="${escapeHtml(p.transport)}" oninput="updatePegawai(${i}, 'transport', this.value)" class="w-full px-2 py-1 border border-slate-300 rounded text-xs" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function generateNotulenOtomatis() {
+      const judul = (state.judulNotulen || 'Kegiatan Perjalanan Dinas').trim();
+      const hari = getHariIndo(state.tglBerangkat);
+      const tgl = formatTanggalIndo(state.tglBerangkat);
+      const tempat = state.instansiTujuan || state.tempatAcara || 'Tempat Kegiatan';
+
+      const draft = `1. Pembukaan\nKegiatan "${judul}" dilaksanakan pada hari ${hari}, tanggal ${tgl}, bertempat di ${tempat}. Kegiatan dibuka tepat waktu dengan pengantar mengenai maksud dan tujuan pertemuan.\n\n2. Pokok Bahasan\n- Penyampaian informasi dan arahan teknis terkait ${judul}.\n- Diskusi dan tanya jawab antar peserta mengenai kendala serta strategi pelaksanaan di unit kerja masing-masing.\n- Sinkronisasi administrasi dan pelaporan kegiatan agar berjalan tertib serta sesuai ketentuan.\n\n3. Kesimpulan dan Tindak Lanjut\nHasil kegiatan "${judul}" akan segera disosialisasikan dan ditindaklanjuti di ${state.kopBaris3 || 'sekolah'} bersama seluruh pihak terkait. Kegiatan ditutup dengan doa dan foto bersama.`;
+
+      state.isiNotulen = draft;
+      document.getElementById('isiNotulen').value = draft;
+      saveState();
+      renderAllDocs();
+      showToast('Isi notulen berhasil dijabarkan otomatis!');
+    }
+
+    function handleFotoUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          state.fotos.push({
+            id: Date.now() + Math.random(),
+            dataUrl: ev.target.result,
+            caption: `Dokumentasi: ${state.acaraUndangan || state.judulNotulen || 'Kegiatan Dinas'}`
+          });
+          saveState();
+          renderFotoForm();
+          renderAllDocs();
+        };
+        reader.readAsDataURL(file);
+      });
+      e.target.value = '';
+      showToast(`${files.length} foto berhasil ditambahkan.`);
+    }
+
+    function updateFotoCaption(idx, val) {
+      state.fotos[idx].caption = val;
+      saveState();
+      renderAllDocs();
+    }
+
+    function removeFoto(idx) {
+      state.fotos.splice(idx, 1);
+      saveState();
+      renderFotoForm();
+      renderAllDocs();
+    }
+
+    function renderFotoForm() {
+      const el = document.getElementById('fotoFormList');
+      if (!state.fotos.length) {
+        el.innerHTML = `<p class="text-[11px] text-slate-400 italic">Belum ada foto yang diunggah.</p>`;
+        return;
+      }
+      el.innerHTML = state.fotos.map((f, i) => `
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 p-1.5 rounded">
+          <img src="${f.dataUrl}" class="w-12 h-12 object-cover rounded shrink-0" />
+          <input type="text" value="${escapeHtml(f.caption)}" oninput="updateFotoCaption(${i}, this.value)" placeholder="Keterangan foto..." class="flex-1 text-[11px] px-2 py-1 border border-slate-300 rounded" />
+          <button type="button" onclick="removeFoto(${i})" class="text-red-500 hover:text-red-700 p-1">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // --- RENDER 8 DOKUMEN A4 ---
+    function renderAllDocs() {
+      renderUndangan();
+      renderSuratTugas();
+      renderSppd();
+      renderDaftarHadir();
+      renderNotulen();
+      renderFoto();
+      renderKwitansi();
+      renderTransport();
+    }
+
+    function renderUndangan() {
+      document.getElementById('doc-undangan').innerHTML = `
+        <div class="a4-page">
+          ${getKopHtml('undangan')}
+          <div style="text-align:right; margin-bottom:14px;">${escapeHtml(state.kotaSurat)}, ${formatTanggalIndo(state.tglUndangan)}</div>
+          <table style="width:100%; margin-bottom:16px; font-size:11.5pt;">
+            <tr><td style="width:85px;">Nomor</td><td style="width:15px;">:</td><td>${escapeHtml(state.noUndangan)}</td></tr>
+            <tr><td>Sifat</td><td>:</td><td>Penting</td></tr>
+            <tr><td>Lampiran</td><td>:</td><td>-</td></tr>
+            <tr><td>Perihal</td><td>:</td><td><strong>Undangan</strong></td></tr>
+          </table>
+
+          <div style="margin-bottom:14px;">
+            Kepada Yth.<br>
+            Bapak/Ibu Guru & Tenaga Kependidikan<br>
+            ${escapeHtml(state.kopBaris3)}<br>
+            di –<br>
+            <span style="margin-left:24px;">Tempat</span>
+          </div>
+
+          <p style="text-align:justify; margin-bottom:10px;"><em>Assalamu’alaikum Warahmatullahi Wabarakatuh,</em></p>
+          <p style="text-align:justify; text-indent:30px; margin-bottom:12px;">
+            Dengan hormat, mengharap kehadiran Bapak/Ibu pada kegiatan yang insya Allah akan dilaksanakan pada:
+          </p>
+
+          <table style="width:90%; margin:0 auto 14px auto; font-size:11.5pt;">
+            <tr><td style="width:120px; padding:3px 0;">Hari / Tanggal</td><td style="width:15px;">:</td><td>${getHariIndo(state.tglBerangkat)}, ${formatTanggalIndo(state.tglBerangkat)}</td></tr>
+            <tr><td style="padding:3px 0;">Waktu</td><td>:</td><td>${escapeHtml(state.waktuAcara)}</td></tr>
+            <tr><td style="padding:3px 0;">Tempat</td><td>:</td><td>${escapeHtml(state.tempatAcara)}</td></tr>
+            <tr><td style="padding:3px 0; vertical-align:top;">Acara</td><td style="vertical-align:top;">:</td><td><strong>${escapeHtml(state.acaraUndangan)}</strong></td></tr>
+          </table>
+
+          <p style="text-align:justify; text-indent:30px; margin-bottom:12px;">
+            Demikian undangan ini kami sampaikan. Atas perhatian dan kehadirannya kami ucapkan terima kasih.
+          </p>
+          <p style="margin-bottom:28px;"><em>Wassalamu’alaikum Warahmatullahi Wabarakatuh.</em></p>
+
+          <div style="width:260px; margin-left:auto; text-align:left;">
+            <div>Kepala ${escapeHtml(state.kopBaris3)},</div>
+            <div style="height:68px;"></div>
+            <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(state.kepsekNama)}</div>
+            <div>NIP. ${escapeHtml(state.kepsekNip)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSuratTugas() {
+      const rows = state.pegawai.map((p, i) => `
+        <tr>
+          <td style="border:1px solid #000; padding:6px; text-align:center;">${i + 1}</td>
+          <td style="border:1px solid #000; padding:6px;">
+            <strong>${escapeHtml(p.nama)}</strong><br>
+            <span style="font-size:10pt;">NIP. ${escapeHtml(p.nip || '-')}</span>
+          </td>
+          <td style="border:1px solid #000; padding:6px; text-align:center;">${escapeHtml(p.pangkat || '-')}</td>
+          <td style="border:1px solid #000; padding:6px;">${escapeHtml(p.jabatan || '-')}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('doc-surat_tugas').innerHTML = `
+        <div class="a4-page">
+          ${getKopHtml('surat_tugas')}
+          <div style="text-align:center; margin-bottom:18px;">
+            <div style="font-size:14pt; font-weight:bold; text-decoration:underline;">SURAT PERINTAH TUGAS</div>
+            <div>Nomor : ${escapeHtml(state.noSuratTugas)}</div>
+          </div>
+
+          <p style="margin-bottom:10px;">Yang bertanda tangan di bawah ini:</p>
+          <table style="width:100%; margin-bottom:14px;">
+            <tr><td style="width:150px; padding:2px 0;">Nama</td><td style="width:15px;">:</td><td><strong>${escapeHtml(state.kepsekNama)}</strong></td></tr>
+            <tr><td style="padding:2px 0;">NIP</td><td>:</td><td>${escapeHtml(state.kepsekNip)}</td></tr>
+            <tr><td style="padding:2px 0;">Jabatan</td><td>:</td><td>Kepala ${escapeHtml(state.kopBaris3)}</td></tr>
+          </table>
+
+          <div style="text-align:center; font-weight:bold; letter-spacing:1px; margin:12px 0;">MEMERINTAHKAN :</div>
+
+          <div style="margin-bottom:6px;"><strong>Kepada :</strong></div>
+          <table style="width:100%; border:1px solid #000; margin-bottom:16px; font-size:11pt;">
+            <thead>
+              <tr style="background:#f3f4f6;">
+                <th style="border:1px solid #000; padding:6px; width:35px;">No</th>
+                <th style="border:1px solid #000; padding:6px;">Nama / NIP</th>
+                <th style="border:1px solid #000; padding:6px;">Pangkat / Gol</th>
+                <th style="border:1px solid #000; padding:6px;">Jabatan</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+
+          <div style="margin-bottom:6px;"><strong>Untuk :</strong></div>
+          <table style="width:100%; margin-bottom:18px;">
+            <tr><td style="width:150px; vertical-align:top; padding:3px 0;">Keperluan</td><td style="width:15px; vertical-align:top;">:</td><td style="text-align:justify;">${escapeHtml(state.maksudPerjalanan)}</td></tr>
+            <tr><td style="padding:3px 0;">Hari / Tanggal</td><td>:</td><td>${getHariIndo(state.tglBerangkat)}, ${formatTanggalIndo(state.tglBerangkat)}${state.tglKembali && state.tglKembali !== state.tglBerangkat ? ' s.d. ' + formatTanggalIndo(state.tglKembali) : ''}</td></tr>
+            <tr><td style="padding:3px 0;">Tempat Tujuan</td><td>:</td><td>${escapeHtml(state.instansiTujuan)} (${escapeHtml(state.kotaTujuan)})</td></tr>
+          </table>
+
+          <p style="text-align:justify; margin-bottom:24px;">
+            Demikian surat perintah tugas ini diberikan untuk dilaksanakan dengan penuh tanggung jawab dan melaporkan hasilnya setelah selesai melaksanakan tugas.
+          </p>
+
+          <div style="width:260px; margin-left:auto; text-align:left;">
+            <div>Ditetapkan di : ${escapeHtml(state.kotaSurat)}</div>
+            <div>Pada tanggal : ${formatTanggalIndo(state.tglSuratTugas)}</div>
+            <div style="margin-top:6px;">Kepala ${escapeHtml(state.kopBaris3)},</div>
+            <div style="height:68px;"></div>
+            <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(state.kepsekNama)}</div>
+            <div>NIP. ${escapeHtml(state.kepsekNip)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSppd() {
+      const p1 = state.pegawai[0] || { nama: '-', nip: '-', pangkat: '-', jabatan: '-' };
+      const lama = hitungHari(state.tglBerangkat, state.tglKembali);
+      const pengikut = state.pegawai.slice(1).map((p, idx) => `${idx + 1}. ${escapeHtml(p.nama)} (${escapeHtml(p.jabatan || '-')})`).join('<br>') || '-';
+
+      document.getElementById('doc-sppd').innerHTML = `
+        <div class="a4-page">
+          ${getKopHtml('sppd')}
+          <div style="display:flex; justify-content:flex-end; font-size:10pt; margin-bottom:8px;">
+            <table style="width:230px;">
+              <tr><td style="width:75px;">Lembar ke</td><td>: 1</td></tr>
+              <tr><td>Kode No</td><td>: -</td></tr>
+              <tr><td>Nomor</td><td>: ${escapeHtml(state.noSppd)}</td></tr>
+            </table>
+          </div>
+
+          <div style="text-align:center; font-size:13pt; font-weight:bold; text-decoration:underline; margin-bottom:14px;">
+            SURAT PERJALANAN DINAS (SPD)
+          </div>
+
+          <table style="width:100%; border:1px solid #000; font-size:10.5pt;">
+            <tr>
+              <td style="border:1px solid #000; padding:5px; width:28px; text-align:center;">1</td>
+              <td style="border:1px solid #000; padding:5px; width:40%;">Pejabat Pembuat Komitmen / Kepala Sekolah</td>
+              <td style="border:1px solid #000; padding:5px;">${escapeHtml(state.kepsekNama)}<br>NIP. ${escapeHtml(state.kepsekNip)}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #000; padding:5px; text-align:center;">2</td>
+              <td style="border:1px solid #000; padding:5px;">Nama / NIP Pegawai yang melaksanakan perjalanan dinas</td>
+              <td style="border:1px solid #000; padding:5px;"><strong>${escapeHtml(p1.nama)}</strong><br>NIP. ${escapeHtml(p1.nip || '-')}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #000; padding:5px; text-align:center;">3</td>
+              <td style="border:1px solid #000; padding:5px;">a. Pangkat dan Golongan<br>b. Jabatan / Instansi</td>
+              <td style="border:1px solid #000; padding:5px;">a. ${escapeHtml(p1.pangkat || '-')}<br>b. ${escapeHtml(p1.jabatan || '-')} / ${escapeHtml(state.kopBaris3)}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #000; padding:5px; text-align:center;">4</td>
+              <td style="border:1px solid #000; padding:5px;">Maksud Perjalanan Dinas</td>
+              <td style="border:1px solid #000; padding:5px;">${escapeHtml(state.maksudPerjalanan)}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #000; padding:5px; text-align:center;">5</td>
+              <td style="border:1px solid #000; padding:5px;">Alat angkut yang dipergunakan</td>
+              <td style="border:1px solid #000; padding:5px;">${escapeHtml(state.alatAngkut)}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #000; padding:5px; text-align:center;">6</td>
+              <td style="border:1px solid #000; padding:5px;">a. Tempat berangkat<br>b. Tempat tujuan</td>
+              <td style="border:1px solid #000; padding:5px;">a. ${escapeHtml(state.kopBaris3)}<br>b. ${escapeHtml(state.instansiTujuan)} (${escapeHtml(state.kotaTujuan)})</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #000; padding:5px; text-align:center;">7</td>
+              <td style="border:1px solid #000; padding:5px;">a. Lamanya Perjalanan Dinas<br>b. Tanggal berangkat<br>c. Tanggal harus kembali</td>
+              <td style="border:1px solid #000; padding:5px;">a. ${lama} (${terbilang(lama)}) hari<br>b. ${formatTanggalIndo(state.tglBerangkat)}<br>c. ${formatTanggalIndo(state.tglKembali)}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #000; padding:5px; text-align:center;">8</td>
+              <td style="border:1px solid #000; padding:5px;">Pengikut : Nama / Jabatan</td>
+              <td style="border:1px solid #000; padding:5px;">${pengikut}</td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #000; padding:5px; text-align:center;">9</td>
+              <td style="border:1px solid #000; padding:5px;">Pembebanan Anggaran / Kode Rekening</td>
+              <td style="border:1px solid #000; padding:5px;">${escapeHtml(state.kodeRekening)}</td>
+            </tr>
+          </table>
+
+          <div style="margin-top:20px; display:flex; justify-content:space-between; font-size:10.5pt;">
+            <div style="width:46%; border:1px solid #000; padding:8px;">
+              <div><strong>Tiba di :</strong> ${escapeHtml(state.instansiTujuan)}</div>
+              <div><strong>Pada tanggal :</strong> ${formatTanggalIndo(state.tglBerangkat)}</div>
+              <div style="margin-top:4px;">${escapeHtml(state.jabatanKepalaTujuan)},</div>
+              <div style="height:58px;"></div>
+              <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(state.namaKepalaTujuan)}</div>
+              <div>NIP. ${escapeHtml(state.nipKepalaTujuan)}</div>
+            </div>
+            <div style="width:46%; border:1px solid #000; padding:8px;">
+              <div><strong>Dikeluarkan di :</strong> ${escapeHtml(state.kotaSurat)}</div>
+              <div><strong>Pada tanggal :</strong> ${formatTanggalIndo(state.tglSuratTugas)}</div>
+              <div style="margin-top:4px;">Kepala ${escapeHtml(state.kopBaris3)},</div>
+              <div style="height:58px;"></div>
+              <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(state.kepsekNama)}</div>
+              <div>NIP. ${escapeHtml(state.kepsekNip)}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LAMPIRAN SPPD (HALAMAN PENGESAHAN BLOK I - VII) -->
+        <div class="a4-page">
+          <table style="width:100%; border:1.5px solid #000; font-size:9.5pt; line-height:1.3;">
+            <!-- BLOK I -->
+            <tr>
+              <td style="border:1px solid #000; padding:5px 7px; width:50%; vertical-align:top;">
+                <div style="display:flex; justify-content:space-between;">
+                  <span><strong>I.</strong> Berangkat dari : ${escapeHtml(state.kopBaris3)}</span>
+                </div>
+                <div style="margin-left:14px;">(Tempat Kedudukan)</div>
+                <div style="margin-left:14px;">Ke : ${escapeHtml(state.instansiTujuan)}</div>
+                <div style="margin-left:14px;">Pada Tanggal : ${formatTanggalIndo(state.tglBerangkat)}</div>
+                <div style="height:42px;"></div>
+                <div style="text-align:center; font-weight:bold; text-decoration:underline;">${escapeHtml(state.kepsekNama)}</div>
+                <div style="text-align:center;">NIP. ${escapeHtml(state.kepsekNip)}</div>
+              </td>
+              <td style="border:1px solid #000; padding:5px 7px; width:50%; vertical-align:top;">
+                <div>&nbsp;</div>
+                <div>&nbsp;</div>
+                <div>&nbsp;</div>
+                <div>&nbsp;</div>
+                <div style="height:42px;"></div>
+                <div>&nbsp;</div>
+                <div>&nbsp;</div>
+              </td>
+            </tr>
+
+            <!-- BLOK II -->
+            <tr>
+              <td style="border:1px solid #000; padding:5px 7px; vertical-align:top;">
+                <div><strong>II.</strong> Tiba di : ${escapeHtml(state.instansiTujuan)}</div>
+                <div style="margin-left:16px;">Pada Tanggal : ${formatTanggalIndo(state.tglBerangkat)}</div>
+                <div style="margin-left:16px; margin-top:2px;">${escapeHtml(state.jabatanKepalaTujuan)}</div>
+                <div style="height:40px;"></div>
+                <div style="text-align:center; font-weight:bold; text-decoration:underline;">${escapeHtml(state.namaKepalaTujuan)}</div>
+                <div style="text-align:center;">NIP. ${escapeHtml(state.nipKepalaTujuan)}</div>
+              </td>
+              <td style="border:1px solid #000; padding:5px 7px; vertical-align:top;">
+                <div>Berangkat dari : ${escapeHtml(state.instansiTujuan)}</div>
+                <div>(Tempat Kedudukan)</div>
+                <div>Ke : ${escapeHtml(state.kopBaris3)}</div>
+                <div>Pada Tanggal : ${formatTanggalIndo(state.tglKembali)}</div>
+                <div style="height:34px;"></div>
+                <div style="text-align:center; font-weight:bold; text-decoration:underline;">${escapeHtml(state.namaKepalaTujuan)}</div>
+                <div style="text-align:center;">NIP. ${escapeHtml(state.nipKepalaTujuan)}</div>
+              </td>
+            </tr>
+
+            <!-- BLOK III -->
+            <tr>
+              <td style="border:1px solid #000; padding:5px 7px; vertical-align:top;">
+                <div><strong>III.</strong> Tiba di : ..........................................</div>
+                <div style="margin-left:18px;">Pada Tanggal : ...................................</div>
+                <div style="margin-left:18px;">Kepala : .............................................</div>
+                <div style="height:36px;"></div>
+                <div style="text-align:center;">.....................................................</div>
+                <div style="text-align:center;">NIP. ................................................</div>
+              </td>
+              <td style="border:1px solid #000; padding:5px 7px; vertical-align:top;">
+                <div>Berangkat dari : ....................................</div>
+                <div>(Tempat Kedudukan)</div>
+                <div>Ke : ..................................................</div>
+                <div>Pada Tanggal : ...................................</div>
+                <div style="height:28px;"></div>
+                <div style="text-align:center;">.....................................................</div>
+                <div style="text-align:center;">NIP. ................................................</div>
+              </td>
+            </tr>
+
+            <!-- BLOK IV -->
+            <tr>
+              <td style="border:1px solid #000; padding:5px 7px; vertical-align:top;">
+                <div><strong>IV.</strong> Tiba di : ..........................................</div>
+                <div style="margin-left:18px;">Pada Tanggal : ...................................</div>
+                <div style="margin-left:18px;">Kepala : .............................................</div>
+                <div style="height:36px;"></div>
+                <div style="text-align:center;">.....................................................</div>
+                <div style="text-align:center;">NIP. ................................................</div>
+              </td>
+              <td style="border:1px solid #000; padding:5px 7px; vertical-align:top;">
+                <div>Berangkat dari : ....................................</div>
+                <div>(Tempat Kedudukan)</div>
+                <div>Ke : ..................................................</div>
+                <div>Pada Tanggal : ...................................</div>
+                <div style="height:28px;"></div>
+                <div style="text-align:center;">.....................................................</div>
+                <div style="text-align:center;">NIP. ................................................</div>
+              </td>
+            </tr>
+
+            <!-- BLOK V -->
+            <tr>
+              <td style="border:1px solid #000; padding:5px 7px; vertical-align:top;">
+                <div><strong>V.</strong> Tiba di : ${escapeHtml(state.kopBaris3)}</div>
+                <div style="margin-left:18px;">Pada Tanggal : ${formatTanggalIndo(state.tglKembali)}</div>
+                <div style="margin-left:18px; margin-top:2px;">Kepala ${escapeHtml(state.kopBaris3)},</div>
+                <div style="height:44px;"></div>
+                <div style="text-align:center; font-weight:bold; text-decoration:underline;">${escapeHtml(state.kepsekNama)}</div>
+                <div style="text-align:center;">NIP. ${escapeHtml(state.kepsekNip)}</div>
+              </td>
+              <td style="border:1px solid #000; padding:5px 7px; vertical-align:top; text-align:justify;">
+                <div>Telah diperiksa dengan keterangan bahwa perjalanan tersebut di atas benar dilakukan atas perintahnya dan semata-mata untuk kepentingan jabatan dalam waktu yang sesingkat-singkatnya.</div>
+                <div style="margin-top:4px; font-weight:bold;">Pejabat yang memberi perintah</div>
+                <div>Kepala ${escapeHtml(state.kopBaris3)},</div>
+                <div style="height:34px;"></div>
+                <div style="text-align:center; font-weight:bold; text-decoration:underline;">${escapeHtml(state.kepsekNama)}</div>
+                <div style="text-align:center;">NIP. ${escapeHtml(state.kepsekNip)}</div>
+              </td>
+            </tr>
+
+            <!-- BLOK VI -->
+            <tr>
+              <td colspan="2" style="border:1px solid #000; padding:5px 7px;">
+                <strong>VI.</strong> Lain-lain : .....................................................................................................................................................
+              </td>
+            </tr>
+
+            <!-- BLOK VII -->
+            <tr>
+              <td colspan="2" style="border:1px solid #000; padding:6px 8px; text-align:justify;">
+                <div><strong>VII. Perhatian:</strong></div>
+                <div>Pejabat yang berwenang menerbitkan SPPD, pegawai yang melakukan perjalanan dinas, para pejabat yang mengesahkan tanggal berangkat/tiba, serta bendaharawan bertanggung jawab berdasarkan peraturan-peraturan Keuangan Negara apabila Negara menderita rugi akibat kesalahan, kelalaian dan kealpaan.</div>
+              </td>
+            </tr>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderDaftarHadir() {
+      const rows = state.pegawai.map((p, i) => `
+        <tr>
+          <td style="border:1px solid #000; padding:10px 6px; text-align:center;">${i + 1}</td>
+          <td style="border:1px solid #000; padding:10px 6px;">${escapeHtml(p.nama)}</td>
+          <td style="border:1px solid #000; padding:10px 6px; text-align:center;">${escapeHtml(p.nip || '-')}</td>
+          <td style="border:1px solid #000; padding:10px 6px;">${escapeHtml(p.jabatan || '-')}</td>
+          <td style="border:1px solid #000; padding:10px 8px; width:150px; text-align:${i % 2 === 0 ? 'left' : 'right'};">
+            ${i + 1}. ......................
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('doc-daftar_hadir').innerHTML = `
+        <div class="a4-page">
+          ${getKopHtml('daftar_hadir')}
+          <div style="text-align:center; margin-bottom:16px;">
+            <div style="font-size:13pt; font-weight:bold; text-decoration:underline;">DAFTAR HADIR</div>
+            <div style="font-size:11pt; margin-top:4px;"><strong>${escapeHtml(state.acaraUndangan)}</strong></div>
+            <div style="font-size:10.5pt;">Hari / Tanggal : ${getHariIndo(state.tglBerangkat)}, ${formatTanggalIndo(state.tglBerangkat)} | Tempat : ${escapeHtml(state.tempatAcara)}</div>
+          </div>
+
+          <table style="width:100%; border:1px solid #000; font-size:11pt; margin-bottom:24px;">
+            <thead>
+              <tr style="background:#f3f4f6;">
+                <th style="border:1px solid #000; padding:8px; width:35px;">No</th>
+                <th style="border:1px solid #000; padding:8px;">Nama Lengkap</th>
+                <th style="border:1px solid #000; padding:8px;">NIP</th>
+                <th style="border:1px solid #000; padding:8px;">Jabatan</th>
+                <th style="border:1px solid #000; padding:8px;">Tanda Tangan</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+
+          <div style="width:260px; margin-left:auto; text-align:left;">
+            <div>${escapeHtml(state.kotaSurat)}, ${formatTanggalIndo(state.tglBerangkat)}</div>
+            <div>Mengetahui,</div>
+            <div>Kepala ${escapeHtml(state.kopBaris3)},</div>
+            <div style="height:68px;"></div>
+            <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(state.kepsekNama)}</div>
+            <div>NIP. ${escapeHtml(state.kepsekNip)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNotulen() {
+      document.getElementById('doc-notulen').innerHTML = `
+        <div class="a4-page">
+          ${getKopHtml('notulen')}
+          <div style="text-align:center; margin-bottom:16px;">
+            <div style="font-size:14pt; font-weight:bold; text-decoration:underline;">NOTULEN KEGIATAN</div>
+          </div>
+
+          <table style="width:100%; margin-bottom:14px; font-size:11pt;">
+            <tr><td style="width:150px; padding:3px 0;">Judul Kegiatan</td><td style="width:15px;">:</td><td><strong>${escapeHtml(state.judulNotulen)}</strong></td></tr>
+            <tr><td style="padding:3px 0;">Hari / Tanggal</td><td>:</td><td>${getHariIndo(state.tglBerangkat)}, ${formatTanggalIndo(state.tglBerangkat)}</td></tr>
+            <tr><td style="padding:3px 0;">Waktu</td><td>:</td><td>${escapeHtml(state.waktuAcara)}</td></tr>
+            <tr><td style="padding:3px 0;">Tempat</td><td>:</td><td>${escapeHtml(state.instansiTujuan)} (${escapeHtml(state.kotaTujuan)})</td></tr>
+          </table>
+
+          <div style="border-top:1px solid #000; padding-top:12px; margin-bottom:28px; white-space:pre-wrap; text-align:justify; font-size:11.5pt; line-height:1.6;">${escapeHtml(state.isiNotulen)}</div>
+
+          <div style="display:flex; justify-content:space-between; font-size:11pt;">
+            <div style="width:230px;">
+              <div>Mengetahui,</div>
+              <div>Kepala ${escapeHtml(state.kopBaris3)},</div>
+              <div style="height:68px;"></div>
+              <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(state.kepsekNama)}</div>
+              <div>NIP. ${escapeHtml(state.kepsekNip)}</div>
+            </div>
+            <div style="width:230px;">
+              <div>${escapeHtml(state.kotaSurat)}, ${formatTanggalIndo(state.tglBerangkat)}</div>
+              <div>Notulis / Pelaksana,</div>
+              <div style="height:68px;"></div>
+              <div style="font-weight:bold; text-decoration:underline;">${escapeHtml((state.pegawai[0] || {}).nama || '..................')}</div>
+              <div>NIP. ${escapeHtml((state.pegawai[0] || {}).nip || '-')}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFoto() {
+      const grid = state.fotos.length
+        ? `<div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+            ${state.fotos.map(f => `
+              <div style="border:1px solid #000; padding:6px; text-align:center;">
+                <img src="${f.dataUrl}" style="width:100%; height:200px; object-fit:cover; display:block;" />
+                <div style="font-size:10pt; margin-top:6px;">${escapeHtml(f.caption)}</div>
+              </div>
+            `).join('')}
+          </div>`
+        : `<div style="border:2px dashed #94a3b8; padding:48px 20px; text-align:center; color:#64748b;">
+            Belum ada foto kegiatan yang diunggah.<br>Silakan upload foto melalui panel kiri pada bagian <strong>6. Notulen & Foto Kegiatan</strong>.
+          </div>`;
+
+      document.getElementById('doc-foto').innerHTML = `
+        <div class="a4-page">
+          ${getKopHtml('foto')}
+          <div style="text-align:center; margin-bottom:18px;">
+            <div style="font-size:14pt; font-weight:bold; text-decoration:underline;">DOKUMENTASI FOTO KEGIATAN</div>
+            <div style="font-size:11pt; margin-top:4px;">${escapeHtml(state.judulNotulen)}</div>
+            <div style="font-size:10.5pt;">Tanggal : ${formatTanggalIndo(state.tglBerangkat)} | Tempat : ${escapeHtml(state.instansiTujuan)}</div>
+          </div>
+          ${grid}
+        </div>
+      `;
+    }
+
+    function renderKwitansi() {
+      const total = getTotalTransport();
+      const p1 = state.pegawai[0] || { nama: '-', nip: '-' };
+
+      document.getElementById('doc-kwitansi').innerHTML = `
+        <div class="a4-page">
+          ${getKopHtml('kwitansi')}
+          <div style="border:2px solid #000; padding:18px 20px;">
+            <div style="text-align:center; margin-bottom:14px;">
+              <div style="font-size:14pt; font-weight:bold; text-decoration:underline;">KWITANSI PEMBAYARAN</div>
+              <div style="font-size:10pt;">Kode Rekening : ${escapeHtml(state.kodeRekening)}</div>
+            </div>
+
+            <table style="width:100%; font-size:11.5pt; margin-bottom:16px;">
+              <tr><td style="width:170px; padding:5px 0;">Telah terima dari</td><td style="width:15px;">:</td><td>Bendahara ${escapeHtml(state.kopBaris3)}</td></tr>
+              <tr><td style="padding:5px 0;">Uang sebesar</td><td>:</td><td style="font-style:italic; font-weight:bold; background:#f3f4f6; padding:4px 8px;">${terbilang(total)} Rupiah</td></tr>
+              <tr><td style="padding:5px 0; vertical-align:top;">Untuk pembayaran</td><td style="vertical-align:top;">:</td><td style="text-align:justify;">Biaya transport perjalanan dinas dalam rangka ${escapeHtml(state.maksudPerjalanan)} ke ${escapeHtml(state.instansiTujuan)} tanggal ${formatTanggalIndo(state.tglBerangkat)} (${state.pegawai.length} orang), sesuai Surat Tugas No. ${escapeHtml(state.noSuratTugas)}.</td></tr>
+            </table>
+
+            <div style="display:inline-block; border:2px solid #000; padding:8px 18px; font-size:13pt; font-weight:bold; background:#f8fafc; margin-bottom:26px;">
+              Jumlah : ${formatRupiah(total)},-
+            </div>
+
+            <div style="display:flex; justify-content:space-between; font-size:10.5pt;">
+              <div style="width:32%; text-align:center;">
+                <div>Mengetahui / Setuju dibayar,</div>
+                <div>Kepala Sekolah</div>
+                <div style="height:64px;"></div>
+                <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(state.kepsekNama)}</div>
+                <div>NIP. ${escapeHtml(state.kepsekNip)}</div>
+              </div>
+              <div style="width:32%; text-align:center;">
+                <div>Lunas dibayar,</div>
+                <div>Bendahara</div>
+                <div style="height:64px;"></div>
+                <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(state.bendaharaNama)}</div>
+                <div>NIP. ${escapeHtml(state.bendaharaNip)}</div>
+              </div>
+              <div style="width:32%; text-align:center;">
+                <div>${escapeHtml(state.kotaSurat)}, ${formatTanggalIndo(state.tglKembali)}</div>
+                <div>Yang Menerima,</div>
+                <div style="height:64px;"></div>
+                <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(p1.nama)}</div>
+                <div>NIP. ${escapeHtml(p1.nip || '-')}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTransport() {
+      const total = getTotalTransport();
+      const rows = state.pegawai.map((p, i) => `
+        <tr>
+          <td style="border:1px solid #000; padding:8px 6px; text-align:center;">${i + 1}</td>
+          <td style="border:1px solid #000; padding:8px 6px;">
+            <strong>${escapeHtml(p.nama)}</strong><br>
+            <span style="font-size:9.5pt;">NIP. ${escapeHtml(p.nip || '-')}</span>
+          </td>
+          <td style="border:1px solid #000; padding:8px 6px;">${escapeHtml(p.jabatan || '-')}</td>
+          <td style="border:1px solid #000; padding:8px 6px; text-align:right;">${formatRupiah(p.transport)}</td>
+          <td style="border:1px solid #000; padding:8px 8px; width:150px; text-align:${i % 2 === 0 ? 'left' : 'right'};">
+            ${i + 1}. ......................
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('doc-transport').innerHTML = `
+        <div class="a4-page">
+          ${getKopHtml('transport')}
+          <div style="text-align:center; margin-bottom:16px;">
+            <div style="font-size:13pt; font-weight:bold; text-decoration:underline;">DAFTAR PENERIMAAN UANG TRANSPORT</div>
+            <div style="font-size:10.5pt; margin-top:4px;">Dalam Rangka : ${escapeHtml(state.maksudPerjalanan)}</div>
+            <div style="font-size:10.5pt;">Tanggal : ${formatTanggalIndo(state.tglBerangkat)} | Tujuan : ${escapeHtml(state.instansiTujuan)}</div>
+          </div>
+
+          <table style="width:100%; border:1px solid #000; font-size:11pt; margin-bottom:24px;">
+            <thead>
+              <tr style="background:#f3f4f6;">
+                <th style="border:1px solid #000; padding:8px; width:35px;">No</th>
+                <th style="border:1px solid #000; padding:8px;">Nama / NIP</th>
+                <th style="border:1px solid #000; padding:8px;">Jabatan</th>
+                <th style="border:1px solid #000; padding:8px; width:120px;">Jumlah Diterima</th>
+                <th style="border:1px solid #000; padding:8px;">Tanda Tangan</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows}
+              <tr style="background:#f3f4f6; font-weight:bold;">
+                <td colspan="3" style="border:1px solid #000; padding:8px; text-align:right;">TOTAL</td>
+                <td style="border:1px solid #000; padding:8px; text-align:right;">${formatRupiah(total)}</td>
+                <td style="border:1px solid #000; padding:8px;"></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="display:flex; justify-content:space-between; font-size:11pt;">
+            <div style="width:240px;">
+              <div>Mengetahui,</div>
+              <div>Kepala ${escapeHtml(state.kopBaris3)},</div>
+              <div style="height:68px;"></div>
+              <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(state.kepsekNama)}</div>
+              <div>NIP. ${escapeHtml(state.kepsekNip)}</div>
+            </div>
+            <div style="width:240px;">
+              <div>${escapeHtml(state.kotaSurat)}, ${formatTanggalIndo(state.tglKembali)}</div>
+              <div>Bendahara,</div>
+              <div style="height:68px;"></div>
+              <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(state.bendaharaNama)}</div>
+              <div>NIP. ${escapeHtml(state.bendaharaNip)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- NAVIGATION & PRINT ---
+    function switchTab(tabKey) {
+      activeTab = tabKey;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabKey;
+        btn.className = isActive
+          ? 'tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap bg-blue-600 text-white'
+          : 'tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      document.querySelectorAll('.doc-section').forEach(sec => {
+        const isActive = sec.id === `doc-${tabKey}`;
+        sec.classList.toggle('hidden', !isActive);
+        sec.classList.toggle('active-doc', isActive);
+      });
+    }
+
+    function printSingleDoc() {
+      document.body.classList.add('print-single');
+      window.print();
+      setTimeout(() => document.body.classList.remove('print-single'), 500);
+    }
+
+    function printAllDocs() {
+      document.body.classList.remove('print-single');
+      document.querySelectorAll('.doc-section').forEach(sec => sec.classList.remove('hidden'));
+      window.print();
+      setTimeout(() => switchTab(activeTab), 500);
+    }
+
+    function resetDefaultData() {
+      if (!confirm('Reset semua data kembali ke data contoh awal?')) return;
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      syncFormInputs();
+      renderAllDocs();
+      showToast('Data berhasil direset ke contoh awal.');
+    }
+
+    // INIT
+    window.addEventListener('DOMContentLoaded', () => {
+      syncFormInputs();
+      renderAllDocs();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
